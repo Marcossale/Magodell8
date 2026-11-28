@@ -33,6 +33,9 @@ select,input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid 
 button{background:var(--ac);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.6}
 table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--ball)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.nav button{padding:8px 18px;font-size:16px}
+.live{align-self:flex-end;font-size:13px;padding:2px 0}.live b{font-size:17px}
+#pout .scorri table{font-size:calc(13px*var(--ts))}.scorri td,.scorri th{padding:4px 3px;vertical-align:top}
+.schede{max-height:340px;overflow:auto}.scorri{overflow-x:auto}tr.scelta{background:var(--ball);font-weight:600}
 details{margin-top:10px}summary{cursor:pointer}
 .bar{height:8px;background:var(--ac);border-radius:4px}
 </style></head><body>
@@ -49,13 +52,18 @@ details{margin-top:10px}summary{cursor:pointer}
 <label>&nbsp;<button id="go">Calcola</button></label></div>
 <div id="out"></div>
 <p class="mu">Le estrazioni sono indipendenti: ritardi e frequenze non aumentano la probabilità di vincita. Strumento a scopo informativo.</p></div>
-<div class="card" style="margin-top:12px"><h2>Previsione Win for Life Classico</h2>
+<div class="card" style="margin-top:12px"><h2>Previsione</h2>
 <div class="row">
-<label>Schedine<select id="pq"><option value="1">1 schedina</option><option value="2">2 schedine</option></select></label>
-<label>Giocata per schedina<select id="pg"><option value="1">1 € (da 7 punti in su)</option><option value="2">2 € (anche da 0 a 3 punti)</option></select></label>
+<label>Gioco<select id="pgame"></select></label>
+<label id="pwl">Ruota<select id="pw"></select></label>
+<label id="psl">Sorte<select id="ps"><option value="1">Estratto</option><option value="2" selected>Ambo</option><option value="3">Terno</option><option value="4">Quaterna</option><option value="5">Cinquina</option></select></label>
+<label id="pnl">Numeri per schedina<input id="pn" type="number" min="2" max="10" value="2" style="width:90px"></label>
+<label id="pgl">Giocata per schedina<select id="pg"><option value="1">1 € (da 7 punti in su)</option><option value="2">2 € (anche da 0 a 3 punti)</option></select></label>
+<label>Schedine (da 1 a 50)<input id="pq" type="number" min="1" max="50" value="1" style="width:90px"></label>
+<div id="plive" class="live" aria-live="polite"></div>
 <label>&nbsp;<button id="pgo">Elabora previsione</button></label></div>
 <div id="pout"></div>
-<p class="mu">Nessun metodo può prevedere un'estrazione. Il gioco restituisce in media meno di quanto costa: gioca solo quello che puoi permetterti di perdere.</p></div>
+<p class="mu">Nessun metodo può prevedere un'estrazione. I giochi restituiscono in media meno di quanto costano: gioca solo quello che puoi permetterti di perdere.</p></div>
 <div class="card" style="margin-top:12px"><h2>Cerca estrazione</h2>
 <div class="row">
 <label>Gioco<select id="sg"></select></label>
