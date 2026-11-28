@@ -4,7 +4,7 @@ const GAMES = {
   superenalotto: { name: 'SuperEnalotto', max: 90, pick: 6 },
   vincicasa: { name: 'Vinci Casa', max: 40, pick: 5 },
   wflclassico: { name: 'Win for Life Classico', max: 20, pick: 10 },
-  superwfl: { name: 'Super Win for Life', max: 90, pick: 8 },
+  superwfl: { name: 'Super Win for Life', max: 90, pick: 6 },   // si giocano 6 numeri, ne escono 8
 };
 const $ = id => document.getElementById(id);
 const balls = (a, c = '') => a.map(x => `<span class="b ${c}">${x}</span>`).join('');
@@ -70,32 +70,74 @@ async function calcola() {
   btn.disabled = false;
 }
 
-// --- Previsione Win for Life Classico (calcoli in previsione.js) ---
-const pct = (v, c = 2) => (100 * v).toLocaleString('it-IT', { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
-const unoSu = p => '1 su ' + (1 / p).toLocaleString('it-IT', { maximumFractionDigits: 1 });
+// --- Previsione per tutti i giochi (calcoli in previsione.js) ---
+const num = (v, o) => v.toLocaleString('it-IT', o);
+const pct = (v, c = 2) => num(100 * v, { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
+// percentuali di vincita: mai "100%" o "0%" quando non è vero
+const prob = p => p >= 1 ? '100%' : p > 0.9999 ? 'oltre 99,99%' : p > 0 && p < 0.001 ? num(100 * p, { maximumSignificantDigits: 2 }) + '%' : pct(p);
+const unoSu = p => p > 0.5 ? '' : ' (1 su ' + num(1 / p, { maximumFractionDigits: p > 0.01 ? 1 : 0 }) + ')';
+
+const opzioni = () => ({ gioco: $('pgame').value, ruota: +$('pw').value, sorte: +$('ps').value, numeri: +$('pn').value, giocata: +$('pg').value });
+const quante = () => Math.min(Previsione.MAX_SCHEDINE, Math.max(1, Math.round(+$('pq').value) || 1));
+
+// percentuale accanto alla scelta del numero di schedine
+let attesa;
+function aggiornaPercentuale() {
+  $('plive').textContent = 'Calcolo la percentuale…';
+  clearTimeout(attesa);
+  attesa = setTimeout(() => {
+    const r = Previsione.regola(opzioni()), n = quante(), c = Previsione.probabilita(r, Previsione.struttura(r, n));
+    $('plive').innerHTML = `Vincita con ${n} schedin${n > 1 ? 'e' : 'a'}: <b>${c.esatta ? '' : '≈ '}${prob(c.p)}</b><br><span class="mu">a caso: ${prob(Previsione.casuali(r, n))} · costo ${num(n * r.costo)} €</span>`;
+  }, 150);
+}
+
+function adattaPrevisione() {
+  const lotto = $('pgame').value === 'lotto';
+  for (const id of ['pwl', 'psl', 'pnl']) $(id).style.display = lotto ? '' : 'none';
+  $('pgl').style.display = $('pgame').value === 'wflclassico' ? '' : 'none';
+  const sorte = +$('ps').value;   // i numeri per schedina non possono essere meno della sorte
+  $('pn').min = sorte; $('pn').value = Math.min(10, Math.max(sorte, Math.round(+$('pn').value) || sorte));
+  $('pout').textContent = '';
+  aggiornaPercentuale();
+}
 
 async function prevedi() {
-  const btn = $('pgo'), out = $('pout'), quante = +$('pq').value, giocata = +$('pg').value; btn.disabled = true; out.textContent = 'Elaborazione…';
+  const btn = $('pgo'), out = $('pout'), o = opzioni(), n = quante(); $('pq').value = n; btn.disabled = true; out.textContent = 'Elaborazione…';
   try {
-    const draws = await load('wflclassico');
-    const r = Previsione.elabora(draws, quante, giocata), v = r.verifica;
-    const schede = r.schedine.map((s, i) => `<div class="w"><span>Schedina ${i + 1}</span><span>${balls([...s.numeri].sort((a, b) => a - b))} + ${balls([s.numerone], 'x')}</span></div>`).join('');
+    const draws = await load(o.gioco);
+    await new Promise(ok => setTimeout(ok, 30));   // lascia disegnare "Elaborazione…"
+    const r = Previsione.elabora(draws, o, n), v = r.verifica, reg = r.regola, una = n === 1;
+    const schede = r.schedine.map((s, i) => `<div class="w"><span>Schedina ${i + 1}</span><span>${balls(s.numeri)}${s.numerone ? ' + ' + balls([s.numerone], 'x') : ''}</span></div>`).join('');
     const scarto = (v.osservata - v.teorica) / v.errore;
-    const giudizio = scarto > 2 ? 'Sopra il caso: indizio debole, non una garanzia.'
+    const rari = Math.min(v.attese, v.prove - v.attese) < 10;
+    const giudizio = rari ? 'Esiti troppo rari in questo storico: non si può giudicare il metodo.'
+      : scarto > 2 ? 'Sopra il caso: indizio debole, non una garanzia (provando molte combinazioni può capitare per fortuna).'
       : scarto < -2 ? 'Sotto il caso: su questo storico il metodo non aiuta.'
       : 'In linea con il caso: nessun vantaggio dimostrato.';
+    const dove = o.gioco === 'lotto' ? ` Ruota di ${WHEELS[o.ruota]}, ${$('ps').selectedOptions[0].text.toLowerCase()}.` : '';
     const righe = r.classifica.map(k => `<tr><td>${balls([k])}</td><td>${pct(r.numeri.prob[k])}</td></tr>`).join('');
-    out.innerHTML = `<div class="mu">Basata su ${r.N.toLocaleString('it-IT')} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}). In blu il Numerone.</div>${schede}
-      <p><b>Probabilità teorica</b> che ${quante === 2 ? 'almeno una schedina vinca' : 'la schedina vinca'}: ${pct(v.teorica)} (${unoSu(v.teorica)}). Costo: ${quante * giocata} € a estrazione.</p>
-      <p><b>Verifica sul passato</b> (${v.prove.toLocaleString('it-IT')} estrazioni): il metodo avrebbe vinto nel ${pct(v.osservata)} dei casi, il caso nel ${pct(v.teorica)} (margine ±${pct(2 * v.errore)}). <b>${giudizio}</b></p>
-      <p class="mu">Numerone indovinato: ${pct(v.numerone)} (atteso 5,00%). «Vincere» significa fare un punteggio premiato, anche con un premio piccolo.</p>
+    const andamento = r.andamento.map(a => `<tr${a.n === n ? ' class="scelta"' : ''}><td>${a.n}</td><td>${prob(a.calcolate)}</td><td>${prob(a.casuali)}</td><td>${num(a.costo)} €</td></tr>`).join('');
+    out.innerHTML = `<div class="mu">Basata su ${num(r.N)} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}).${dove}${o.gioco === 'wflclassico' ? ' In blu il Numerone.' : ''}</div><div class="schede">${schede}</div>
+      <p><b>Probabilità teorica con ${una ? 'la schedina calcolata' : `le ${n} schedine calcolate`}</b>: ${r.esatta ? '' : '≈ '}${prob(r.p)} ${unoSu(r.p)}${una ? '' : ' di vincere con almeno una'}. Costo: ${num(n * reg.costo)} € a estrazione.<br>
+      <b>Con una schedina casuale qualsiasi</b>: ${prob(r.pUna)} ${unoSu(r.pUna)}.${una ? ' È identica a quella calcolata.' : `<br><b>Con ${n} schedine casuali qualsiasi</b>: ${prob(r.pCasuali)} ${unoSu(r.pCasuali)}.`}</p>
+      <p><b>Verifica sul passato</b> (${num(v.prove)} estrazioni): il metodo avrebbe vinto ${num(v.vinte)} volte, cioè ${prob(v.osservata)}. Atteso dal puro caso: ${prob(v.teorica)}${rari ? '' : ` (margine ±${pct(2 * v.errore)})`}. <b>${giudizio}</b>${v.prove < 300 ? ' Lo storico è ancora corto: verifica poco affidabile.' : ''}</p>
+      <p class="mu">${r.numeroni ? `Numerone indovinato: ${pct(v.numerone)} (atteso 5,00%). ` : ''}«Vincere» significa fare un punteggio premiato, anche con un premio piccolo: non vuol dire guadagnare più di quanto si spende.</p>
+      <h2>Come cambia con il numero di schedine</h2>
+      <div class="scorri"><table><tr><th>Schedine</th><th>Calcolate</th><th>Casuali</th><th>Costo</th></tr>${andamento}</table></div>
+      <p class="mu">Quando le schedine calcolate vincono più spesso di quelle casuali, è perché hanno pochi numeri in comune, non perché i loro numeri escano di più.</p>
       <details><summary>Come è calcolata</summary>
-      <p class="mu">Ogni numero parte dal 50% (stima bayesiana) e se ne allontana in base ai dati: qui gli scarti osservati contano per il ${pct(r.numeri.peso, 0)}. Chi quadro dei numeri: ${r.numeri.chi.toFixed(1)}; del Numerone: ${r.numeroni.chi.toFixed(1)} (oltre 30,1 lo scarto è insolito per un'estrazione equa).</p>
+      <p class="mu">Ogni numero parte dalla probabilità equa del ${pct(reg.estratti / reg.max)} (stima bayesiana) e se ne allontana in base ai dati: qui gli scarti osservati contano per il ${pct(r.numeri.peso, 0)}. Chi quadro dei numeri: ${num(r.numeri.chi, { maximumFractionDigits: 1 })} (oltre ${num(r.numeri.critico, { maximumFractionDigits: 1 })} lo scarto è insolito per un'estrazione equa)${r.numeroni ? `; del Numerone: ${num(r.numeroni.chi, { maximumFractionDigits: 1 })} (soglia ${num(r.numeroni.critico, { maximumFractionDigits: 1 })})` : ''}. Il segno ≈ indica una percentuale approssimata.</p>
       <table><tr><th>Numero</th><th>Probabilità stimata</th></tr>${righe}</table></details>`;
-  } catch { out.textContent = 'Storico non disponibile offline: riprova con la connessione attiva.'; }
+  } catch (e) { console.error(e); out.textContent = 'Storico non disponibile offline: riprova con la connessione attiva.'; }
   btn.disabled = false;
 }
+$('pgame').innerHTML = Object.entries(GAMES).map(([k, v]) => `<option value="${k}"${k === 'wflclassico' ? ' selected' : ''}>${v.name}</option>`).join('');
+$('pw').innerHTML = WHEELS.map((w, i) => `<option value="${i}">${w}</option>`).join('');
+for (const id of ['pgame', 'pw', 'ps', 'pn', 'pg']) $(id).onchange = adattaPrevisione;
+$('pq').oninput = () => { $('pout').textContent = ''; aggiornaPercentuale(); };
+$('pq').onchange = () => { $('pq').value = quante(); };
 $('pgo').onclick = prevedi;
+adattaPrevisione();
 
 // --- Ricerca di una singola estrazione (gioco + data [+ ora], oppure numero di estrazione) ---
 async function aggiornaRicerca() {
