@@ -1,6 +1,6 @@
 # Previsione Win for Life Classico: specifiche
 
-Stato: metodo approvato il 28/11/2026. Sviluppo non ancora iniziato.
+Stato: sviluppata sul branch `previsione-winforlife` (calcoli in `previsione.js`).
 
 ## Obiettivo
 Nuova sezione della dashboard che propone 10 numeri (su 20) e un Numerone (su 20), e mostra con
@@ -42,8 +42,23 @@ Probabilità che almeno una di due schedine vinca:
   Le altre divisioni e le finestre mobili (50, 200, 1000) sono in linea con il caso.
 - Conclusione: indizio debole, non una prova.
 
-## Da decidere
-- Quante schedine proporre (una, due, a scelta).
-- Quale giocata considerare (1 €, 2 €, a scelta).
+## Scelte realizzate
+- Schedine (1 o 2) e giocata (1 € o 2 €) a scelta nella pagina.
+- Seconda schedina con 2 €: 5 numeri in comune (i primi 5 della classifica più quelli dall'11° al 15°).
+- Seconda schedina con 1 €: 3 numeri in comune (i primi 3 più quelli dall'11° al 17°); da 0 a 3 la
+  probabilità è identica. Numerone: il secondo in classifica.
+- La stima bayesiana usa la stessa partenza per tutti i numeri: l'ordine coincide con quello delle
+  uscite, la stima serve a dire quanto lo scarto è credibile.
+- Verifica walk-forward sulle uscite di tutto il passato, dopo le prime 1.000 estrazioni.
+
+## Verifica al 28/11/2026 (17.056 prove)
+| Configurazione | Osservata | Teorica | Errore standard |
+|---|---|---|---|
+| 1 schedina, 1 € | 9,28% | 8,94% | 0,22 |
+| 1 schedina, 2 € | 17,77% | 17,89% | 0,29 |
+| 2 schedine, 1 € | 18,29% | 17,89% | 0,29 |
+| 2 schedine, 2 € | 34,14% | 33,18% | 0,36 |
+
+Solo l'ultima supera i 2 errori standard. Con quattro configurazioni provate resta un indizio debole.
 
 Regole e probabilità: https://www.sisal.it/win-for-life-classico/probabilita-di-vincita

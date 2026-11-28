@@ -20,9 +20,9 @@ h2{font-size:15px;margin:0 0 8px}.mu{color:var(--mu);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
 .card{background:var(--card);border-radius:12px;padding:14px}
 :root{--bs:30px;--ts:1}
-.dr h2{font-size:calc(15px*var(--ts))}.dr .mu,#out .mu,#sout .mu{font-size:calc(13px*var(--ts))}
+.dr h2{font-size:calc(15px*var(--ts))}.dr .mu,#out .mu,#sout .mu,#pout .mu{font-size:calc(13px*var(--ts))}
 .dr .w{font-size:calc(12px*var(--ts))}.dr .w>span:first-child{width:calc(62px*var(--ts))}
-#out table{font-size:calc(15px*var(--ts))}
+#out table,#pout table{font-size:calc(15px*var(--ts))}
 .b{display:inline-flex;width:var(--bs);height:var(--bs);border-radius:50%;background:var(--ball);align-items:center;justify-content:center;font-weight:600;margin:2px;font-size:calc(var(--bs)*.43)}
 .zoom{display:flex;align-items:center;gap:8px;margin:10px 0 0}.zoom button{padding:4px 14px;font-weight:700}
 .b.x{background:var(--ac);color:#fff}
@@ -33,6 +33,7 @@ select,input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid 
 button{background:var(--ac);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.6}
 table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--ball)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.nav button{padding:8px 18px;font-size:16px}
+details{margin-top:10px}summary{cursor:pointer}
 .bar{height:8px;background:var(--ac);border-radius:4px}
 </style></head><body>
 <h1>MagoDelL8</h1><p class="sub">App per mia Mamma Rosa</p><div class="mu" id="upd">Caricamento…</div>
@@ -48,6 +49,13 @@ table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;
 <label>&nbsp;<button id="go">Calcola</button></label></div>
 <div id="out"></div>
 <p class="mu">Le estrazioni sono indipendenti: ritardi e frequenze non aumentano la probabilità di vincita. Strumento a scopo informativo.</p></div>
+<div class="card" style="margin-top:12px"><h2>Previsione Win for Life Classico</h2>
+<div class="row">
+<label>Schedine<select id="pq"><option value="1">1 schedina</option><option value="2">2 schedine</option></select></label>
+<label>Giocata per schedina<select id="pg"><option value="1">1 € (da 7 punti in su)</option><option value="2">2 € (anche da 0 a 3 punti)</option></select></label>
+<label>&nbsp;<button id="pgo">Elabora previsione</button></label></div>
+<div id="pout"></div>
+<p class="mu">Nessun metodo può prevedere un'estrazione. Il gioco restituisce in media meno di quanto costa: gioca solo quello che puoi permetterti di perdere.</p></div>
 <div class="card" style="margin-top:12px"><h2>Cerca estrazione</h2>
 <div class="row">
 <label>Gioco<select id="sg"></select></label>
@@ -56,5 +64,6 @@ table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;
 <label>oppure n. estrazione<input id="sn" type="number" min="1" style="width:120px"></label>
 <label>&nbsp;<button id="sgo">Cerca</button></label></div>
 <div id="sout"></div></div>
+<script src="previsione.js"></script>
 <script src="app.js"></script>
 </body></html>

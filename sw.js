@@ -1,6 +1,6 @@
 // Service worker: shell dell'app in cache (aggiornata in background), dati con rete prima e cache come riserva offline.
-const CACHE = 'magodel8-v8';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'magodel8-v9';
+const SHELL = ['./', 'index.html', 'app.js', 'previsione.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
