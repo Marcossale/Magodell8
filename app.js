@@ -70,6 +70,33 @@ async function calcola() {
   btn.disabled = false;
 }
 
+// --- Previsione Win for Life Classico (calcoli in previsione.js) ---
+const pct = (v, c = 2) => (100 * v).toLocaleString('it-IT', { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
+const unoSu = p => '1 su ' + (1 / p).toLocaleString('it-IT', { maximumFractionDigits: 1 });
+
+async function prevedi() {
+  const btn = $('pgo'), out = $('pout'), quante = +$('pq').value, giocata = +$('pg').value; btn.disabled = true; out.textContent = 'Elaborazione…';
+  try {
+    const draws = await load('wflclassico');
+    const r = Previsione.elabora(draws, quante, giocata), v = r.verifica;
+    const schede = r.schedine.map((s, i) => `<div class="w"><span>Schedina ${i + 1}</span><span>${balls([...s.numeri].sort((a, b) => a - b))} + ${balls([s.numerone], 'x')}</span></div>`).join('');
+    const scarto = (v.osservata - v.teorica) / v.errore;
+    const giudizio = scarto > 2 ? 'Sopra il caso: indizio debole, non una garanzia.'
+      : scarto < -2 ? 'Sotto il caso: su questo storico il metodo non aiuta.'
+      : 'In linea con il caso: nessun vantaggio dimostrato.';
+    const righe = r.classifica.map(k => `<tr><td>${balls([k])}</td><td>${pct(r.numeri.prob[k])}</td></tr>`).join('');
+    out.innerHTML = `<div class="mu">Basata su ${r.N.toLocaleString('it-IT')} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}). In blu il Numerone.</div>${schede}
+      <p><b>Probabilità teorica</b> che ${quante === 2 ? 'almeno una schedina vinca' : 'la schedina vinca'}: ${pct(v.teorica)} (${unoSu(v.teorica)}). Costo: ${quante * giocata} € a estrazione.</p>
+      <p><b>Verifica sul passato</b> (${v.prove.toLocaleString('it-IT')} estrazioni): il metodo avrebbe vinto nel ${pct(v.osservata)} dei casi, il caso nel ${pct(v.teorica)} (margine ±${pct(2 * v.errore)}). <b>${giudizio}</b></p>
+      <p class="mu">Numerone indovinato: ${pct(v.numerone)} (atteso 5,00%). «Vincere» significa fare un punteggio premiato, anche con un premio piccolo.</p>
+      <details><summary>Come è calcolata</summary>
+      <p class="mu">Ogni numero parte dal 50% (stima bayesiana) e se ne allontana in base ai dati: qui gli scarti osservati contano per il ${pct(r.numeri.peso, 0)}. Chi quadro dei numeri: ${r.numeri.chi.toFixed(1)}; del Numerone: ${r.numeroni.chi.toFixed(1)} (oltre 30,1 lo scarto è insolito per un'estrazione equa).</p>
+      <table><tr><th>Numero</th><th>Probabilità stimata</th></tr>${righe}</table></details>`;
+  } catch { out.textContent = 'Storico non disponibile offline: riprova con la connessione attiva.'; }
+  btn.disabled = false;
+}
+$('pgo').onclick = prevedi;
+
 // --- Ricerca di una singola estrazione (gioco + data [+ ora], oppure numero di estrazione) ---
 async function aggiornaRicerca() {
   const g = $('sg').value; $('shl').style.display = g === 'wflclassico' ? '' : 'none';
