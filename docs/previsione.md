@@ -29,9 +29,11 @@ Fonti: pagine Sisal "probabilità di vincita" e "come si gioca"; per il Lotto le
 5. **Probabilità che almeno una schedina vinca**: formula esatta (una schedina, o schedine senza numeri
    in comune), tutte le estrazioni possibili (Vinci Casa, Win for Life Classico), altrimenti
    simulazione di 300.000 estrazioni. Eventi molto rari: 1 - (1-p)^n.
-6. **Confronto con il caso**: n schedine casuali = 1 - (1-p)^n; una schedina casuale = p, identica a
+6. **Premio massimo** (tutti i numeri indovinati; Win for Life 2 €: anche zero): somma delle singole
+   schedine meno le coppie che possono vincere insieme. Con il Numerone si divide per 20.
+7. **Confronto con il caso**: n schedine casuali = 1 - (1-p)^n; una schedina casuale = p, identica a
    una calcolata.
-7. **Verifica walk-forward**: ogni estrazione è prevista usando solo le precedenti, dopo le prime
+8. **Verifica walk-forward** (sul premio minimo): ogni estrazione è prevista usando solo le precedenti, dopo le prime
    1.000 (o metà storico se più corto). Nessun giudizio se vincite o perdite attese sono meno di 10.
 
 Esclusi: ritardi, reti neurali, catene complesse.

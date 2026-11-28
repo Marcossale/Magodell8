@@ -75,19 +75,23 @@ const num = (v, o) => v.toLocaleString('it-IT', o);
 const pct = (v, c = 2) => num(100 * v, { minimumFractionDigits: c, maximumFractionDigits: c }) + '%';
 // percentuali di vincita: mai "100%" o "0%" quando non è vero
 const prob = p => p >= 1 ? '100%' : p > 0.9999 ? 'oltre 99,99%' : p > 0 && p < 0.001 ? num(100 * p, { maximumSignificantDigits: 2 }) + '%' : pct(p);
-const unoSu = p => p > 0.5 ? '' : ' (1 su ' + num(1 / p, { maximumFractionDigits: p > 0.01 ? 1 : 0 }) + ')';
 
 const opzioni = () => ({ gioco: $('pgame').value, ruota: +$('pw').value, sorte: +$('ps').value, numeri: +$('pn').value, giocata: +$('pg').value });
 const quante = () => Math.min(Previsione.MAX_SCHEDINE, Math.max(1, Math.round(+$('pq').value) || 1));
 
-// percentuale accanto alla scelta del numero di schedine
+const TIPI = { minimo: 'Premio minimo', massimo: 'Premio massimo', numerone: 'Massimo con Numerone', unico: 'Premio (minimo e massimo)' };
+// probabilità molto piccole: si leggono meglio come "1 su N"
+const conUnoSu = p => `<b>${prob(p)}</b>${p > 0 && p <= 0.5 ? `<br><span class="mu">1 su ${num(1 / p, { maximumFractionDigits: p > 0.01 ? 1 : 0 })}</span>` : ''}`;
+
+// percentuali accanto alla scelta del numero di schedine
 let attesa;
 function aggiornaPercentuale() {
   $('plive').textContent = 'Calcolo la percentuale…';
   clearTimeout(attesa);
   attesa = setTimeout(() => {
-    const r = Previsione.regola(opzioni()), n = quante(), c = Previsione.probabilita(r, Previsione.struttura(r, n));
-    $('plive').innerHTML = `Vincita con ${n} schedin${n > 1 ? 'e' : 'a'}: <b>${c.esatta ? '' : '≈ '}${prob(c.p)}</b><br><span class="mu">a caso: ${prob(Previsione.casuali(r, n))} · costo ${num(n * r.costo)} €</span>`;
+    const r = Previsione.regola(opzioni()), n = quante(), premi = Previsione.premi(r, Previsione.struttura(r, n));
+    $('plive').innerHTML = `Con ${n} schedin${n > 1 ? 'e' : 'a'} (costo ${num(n * r.costo)} €):<br>` + premi.map(x =>
+      `${TIPI[x.tipo]} <span class="mu">– ${x.nome}</span>: <b>${x.esatta ? '' : '≈ '}${prob(x.calcolate)}</b>`).join('<br>');
   }, 150);
 }
 
@@ -116,15 +120,18 @@ async function prevedi() {
       : 'In linea con il caso: nessun vantaggio dimostrato.';
     const dove = o.gioco === 'lotto' ? ` Ruota di ${WHEELS[o.ruota]}, ${$('ps').selectedOptions[0].text.toLowerCase()}.` : '';
     const righe = r.classifica.map(k => `<tr><td>${balls([k])}</td><td>${pct(r.numeri.prob[k])}</td></tr>`).join('');
-    const andamento = r.andamento.map(a => `<tr${a.n === n ? ' class="scelta"' : ''}><td>${a.n}</td><td>${prob(a.calcolate)}</td><td>${prob(a.casuali)}</td><td>${num(a.costo)} €</td></tr>`).join('');
+    const andamento = r.andamento.map(a => `<tr${a.n === n ? ' class="scelta"' : ''}><td>${a.n}</td>${a.premi.map(x => `<td>${prob(x.calcolate)}</td>`).join('')}<td>${num(a.costo)} €</td></tr>`).join('');
+    const titoli = r.premi.map(x => `<th>${TIPI[x.tipo]}</th>`).join('');
+    const perPremio = r.premi.map(x => `<tr><td><b>${TIPI[x.tipo]}</b><br><span class="mu">${x.nome}</span></td><td>${conUnoSu(x.una)}</td>${una ? '' : `<td>${x.esatta ? '' : '≈ '}${conUnoSu(x.calcolate)}</td><td>${conUnoSu(x.casuali)}</td>`}</tr>`).join('');
     out.innerHTML = `<div class="mu">Basata su ${num(r.N)} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}).${dove}${o.gioco === 'wflclassico' ? ' In blu il Numerone.' : ''}</div><div class="schede">${schede}</div>
-      <p><b>Probabilità teorica con ${una ? 'la schedina calcolata' : `le ${n} schedine calcolate`}</b>: ${r.esatta ? '' : '≈ '}${prob(r.p)} ${unoSu(r.p)}${una ? '' : ' di vincere con almeno una'}. Costo: ${num(n * reg.costo)} € a estrazione.<br>
-      <b>Con una schedina casuale qualsiasi</b>: ${prob(r.pUna)} ${unoSu(r.pUna)}.${una ? ' È identica a quella calcolata.' : `<br><b>Con ${n} schedine casuali qualsiasi</b>: ${prob(r.pCasuali)} ${unoSu(r.pCasuali)}.`}</p>
-      <p><b>Verifica sul passato</b> (${num(v.prove)} estrazioni): il metodo avrebbe vinto ${num(v.vinte)} volte, cioè ${prob(v.osservata)}. Atteso dal puro caso: ${prob(v.teorica)}${rari ? '' : ` (margine ±${pct(2 * v.errore)})`}. <b>${giudizio}</b>${v.prove < 300 ? ' Lo storico è ancora corto: verifica poco affidabile.' : ''}</p>
+      <h2 style="margin-top:12px">Probabilità teoriche${una ? '' : ` (almeno una delle ${n} schedine)`}</h2>
+      <div class="scorri"><table><tr><th>Premio</th><th>1 schedina casuale</th>${una ? '' : `<th>${n} calcolate</th><th>${n} casuali</th>`}</tr>${perPremio}</table></div>
+      <p class="mu">Costo: ${num(n * reg.costo)} € a estrazione.${una ? ' La schedina calcolata ha la stessa probabilità di una casuale qualsiasi.' : ''}</p>
+      <p><b>Verifica sul passato</b> (${num(v.prove)} estrazioni): il metodo avrebbe fatto almeno il premio minimo ${num(v.vinte)} volte, cioè ${prob(v.osservata)}. Atteso dal puro caso: ${prob(v.teorica)}${rari ? '' : ` (margine ±${pct(2 * v.errore)})`}. <b>${giudizio}</b>${v.prove < 300 ? ' Lo storico è ancora corto: verifica poco affidabile.' : ''}</p>
       <p class="mu">${r.numeroni ? `Numerone indovinato: ${pct(v.numerone)} (atteso 5,00%). ` : ''}«Vincere» significa fare un punteggio premiato, anche con un premio piccolo: non vuol dire guadagnare più di quanto si spende.</p>
       <h2>Come cambia con il numero di schedine</h2>
-      <div class="scorri"><table><tr><th>Schedine</th><th>Calcolate</th><th>Casuali</th><th>Costo</th></tr>${andamento}</table></div>
-      <p class="mu">Quando le schedine calcolate vincono più spesso di quelle casuali, è perché hanno pochi numeri in comune, non perché i loro numeri escano di più.</p>
+      <div class="scorri"><table><tr><th>Schedine</th>${titoli}<th>Costo</th></tr>${andamento}</table></div>
+      <p class="mu">Valori per le schedine calcolate. Quando vincono il premio minimo più spesso di quelle casuali, è perché hanno pochi numeri in comune, non perché i loro numeri escano di più.</p>
       <details><summary>Come è calcolata</summary>
       <p class="mu">Ogni numero parte dalla probabilità equa del ${pct(reg.estratti / reg.max)} (stima bayesiana) e se ne allontana in base ai dati: qui gli scarti osservati contano per il ${pct(r.numeri.peso, 0)}. Chi quadro dei numeri: ${num(r.numeri.chi, { maximumFractionDigits: 1 })} (oltre ${num(r.numeri.critico, { maximumFractionDigits: 1 })} lo scarto è insolito per un'estrazione equa)${r.numeroni ? `; del Numerone: ${num(r.numeroni.chi, { maximumFractionDigits: 1 })} (soglia ${num(r.numeroni.critico, { maximumFractionDigits: 1 })})` : ''}. Il segno ≈ indica una percentuale approssimata.</p>
       <table><tr><th>Numero</th><th>Probabilità stimata</th></tr>${righe}</table></details>`;

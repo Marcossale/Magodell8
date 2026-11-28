@@ -106,6 +106,44 @@ const Previsione = (() => {
     return { p: vinte / totale, esatta: false };
   }
 
+  // Probabilità che almeno una schedina faccia il punteggio massimo (tutti i numeri giocabili indovinati).
+  // Somma delle singole meno le coppie che possono vincere insieme (le terne sono trascurabili).
+  function massimo(r, schede) {
+    const { max, estratti: d, scelta: s } = r, totale = C(max, d);
+    if (r.doppia) {   // Win for Life 2 €: vale anche zero, cioè estratti proprio i 10 numeri non giocati
+      const vincenti = new Set();
+      for (const t of schede) {
+        vincenti.add([...t].sort((a, b) => a - b).join());
+        vincenti.add(sequenza(0, max).filter(v => !t.includes(v)).join());
+      }
+      return vincenti.size / totale;
+    }
+    const insiemi = schede.map(t => new Set(t));
+    let p = schede.length * (s <= d ? C(max - s, d - s) : C(s, d)) / totale;
+    for (let i = 0; i < schede.length; i++) for (let j = i + 1; j < schede.length; j++) {
+      let comuni = 0; for (const v of schede[j]) if (insiemi[i].has(v)) comuni++;
+      const unione = 2 * s - comuni;
+      p -= (s <= d ? C(max - unione, d - unione) : C(comuni, d)) / totale;
+    }
+    return p;
+  }
+
+  // premio minimo e premio massimo: per una schedina a caso, per quelle calcolate e per altrettante a caso
+  function premi(r, schede) {
+    const n = schede.length, M = Math.min(r.scelta, r.estratti), zero = t => r.doppia ? ` (o ${t})` : '';
+    const riga = (tipo, nome, una, calcolate, esatta = true) => ({ tipo, nome, una, calcolate, casuali: 1 - (1 - una) ** n, esatta });
+    const unaMax = massimo(r, [sequenza(0, r.scelta)]), tutte = massimo(r, schede);
+    const out = [];
+    if (r.soglia < M || r.doppia) {
+      const c = probabilita(r, schede);
+      out.push(riga('minimo', `${r.soglia} punti o più${zero(`${r.scelta - r.soglia} o meno`)}`, unaSola(r), c.p, c.esatta));
+    }
+    out.push(riga(out.length ? 'massimo' : 'unico', `${M} punti${zero('zero')}`, unaMax, tutte));
+    // ogni schedina ha il suo Numerone, estratto a parte tra 20
+    if (r.gioco === 'wflclassico') out.push(riga('numerone', `${M} punti${zero('zero')} + Numerone`, unaMax / 20, tutte / 20));
+    return out;
+  }
+
   const usciti = (r, d) => r.gioco === 'lotto' ? d.w[r.ruota] : d.x;
   // classifica dei numeri 1..max per uscite (a parità, il numero più basso)
   const classifica = conteggi => sequenza(1, conteggi.length - 1).sort((a, b) => conteggi[b] - conteggi[a] || a - b);
@@ -157,15 +195,15 @@ const Previsione = (() => {
     const errore = Math.sqrt(prob.p * (1 - prob.p) / (v.prove || 1));
     // andamento al variare del numero di schedine
     const andamento = [...new Set([1, 2, 3, 5, 10, 20, quante])].sort((a, b) => a - b)
-      .map(n => ({ n, calcolate: probabilita(r, struttura(r, n)).p, casuali: casuali(r, n), costo: n * r.costo }));
+      .map(n => ({ n, premi: premi(r, struttura(r, n)), costo: n * r.costo }));
     return {
       regola: r, N, schedine, classifica: cl, andamento,
-      p: prob.p, esatta: prob.esatta, pUna: unaSola(r), pCasuali: casuali(r, quante),
+      premi: premi(r, posizioni),
       numeri: stima(x, N, r.estratti / r.max), numeroni: conNumerone ? stima(e, N, 0.05) : null,
       verifica: { ...v, teorica: prob.p, errore, attese: prob.p * v.prove },
     };
   }
 
-  return { GIOCHI, MAX_SCHEDINE, regola, struttura, probabilita, unaSola, casuali, stima, classifica, verifica, elabora };
+  return { GIOCHI, MAX_SCHEDINE, regola, struttura, probabilita, unaSola, casuali, massimo, premi, stima, classifica, verifica, elabora };
 })();
 if (typeof module !== 'undefined') module.exports = Previsione;
