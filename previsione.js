@@ -148,6 +148,17 @@ const Previsione = (() => {
   // classifica dei numeri 1..max per uscite (a parità, il numero più basso)
   const classifica = conteggi => sequenza(1, conteggi.length - 1).sort((a, b) => conteggi[b] - conteggi[a] || a - b);
 
+  // Variante: ogni numero viene "estratto" a caso attorno alla sua frequenza, con l'incertezza statistica
+  // dovuta al numero di estrazioni: i numeri quasi alla pari si scambiano di posto, gli altri restano.
+  // Variante 0 = classifica pura. Stessa variante, stessi dati: stesso risultato.
+  const gauss = rnd => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  function classificaVariante(conteggi, N, p0, variante) {
+    if (!variante) return classifica(conteggi);
+    const rnd = caso(9000 + variante), sd = Math.sqrt(p0 * (1 - p0) / N);
+    const punti = conteggi.map(c => c / N + sd * gauss(rnd));
+    return sequenza(1, conteggi.length - 1).sort((a, b) => punti[b] - punti[a] || a - b);
+  }
+
   // Stima bayesiana: la partenza è la probabilità equa p0; il peso dato ai dati dipende da quanto
   // gli scarti osservati superano quelli attesi per puro caso (peso 0 = tutto spiegabile col caso).
   function stima(conteggi, N, p0) {
@@ -184,20 +195,21 @@ const Previsione = (() => {
     return { prove, vinte, osservata: vinte / (prove || 1), numerone: numeroni / (prove || 1) };
   }
 
-  function elabora(draws, opzioni, quante) {
+  function elabora(draws, opzioni, quante, variante = 0) {
     const r = regola(opzioni), N = draws.length;
     const posizioni = struttura(r, quante);
     const x = Array(r.max + 1).fill(0), e = Array(21).fill(0);
     for (const d of draws) { for (const v of usciti(r, d)) x[v]++; if (d.e != null) e[d.e]++; }
     const conNumerone = r.gioco === 'wflclassico', cl = classifica(x), ce = classifica(e);
-    const schedine = scegli(posizioni, cl).map((numeri, i) => ({ numeri: numeri.sort((a, b) => a - b), numerone: conNumerone ? ce[i % 20] : null }));
+    const clv = classificaVariante(x, N, r.estratti / r.max, variante), cev = classificaVariante(e, N, 0.05, variante);
+    const schedine = scegli(posizioni, clv).map((numeri, i) => ({ numeri: numeri.sort((a, b) => a - b), numerone: conNumerone ? cev[i % 20] : null }));
     const prob = probabilita(r, posizioni), v = verifica(draws, r, posizioni);
     const errore = Math.sqrt(prob.p * (1 - prob.p) / (v.prove || 1));
     // andamento al variare del numero di schedine
     const andamento = [...new Set([1, 2, 3, 5, 10, 20, quante])].sort((a, b) => a - b)
       .map(n => ({ n, premi: premi(r, struttura(r, n)), costo: n * r.costo }));
     return {
-      regola: r, N, schedine, classifica: cl, andamento,
+      regola: r, N, schedine, variante, classifica: cl, andamento,
       premi: premi(r, posizioni),
       numeri: stima(x, N, r.estratti / r.max), numeroni: conNumerone ? stima(e, N, 0.05) : null,
       verifica: { ...v, teorica: prob.p, errore, attese: prob.p * v.prove },

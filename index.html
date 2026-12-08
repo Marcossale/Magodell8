@@ -30,7 +30,7 @@ h2{font-size:15px;margin:0 0 8px}.mu{color:var(--mu);font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
 select,input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--mu);background:var(--card);color:var(--tx)}
-button{background:var(--ac);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.6}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer}button.sec{background:var(--card);color:var(--ac);border:1px solid var(--ac)}button:disabled{opacity:.6}
 table{border-collapse:collapse;width:100%}td,th{padding:4px 8px;text-align:left;border-bottom:1px solid var(--ball)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}.nav button{padding:8px 18px;font-size:16px}
 .live{align-self:flex-end;font-size:13px;padding:2px 0}.live b{font-size:17px}
@@ -61,7 +61,8 @@ details{margin-top:10px}summary{cursor:pointer}
 <label id="pgl">Giocata per schedina<select id="pg"><option value="1">1 € (da 7 punti in su)</option><option value="2">2 € (anche da 0 a 3 punti)</option></select></label>
 <label>Schedine (da 1 a 50)<input id="pq" type="number" min="1" max="50" value="1" style="width:90px"></label>
 <div id="plive" class="live" aria-live="polite"></div>
-<label>&nbsp;<button id="pgo">Elabora previsione</button></label></div>
+<label>&nbsp;<button id="pgo">Elabora previsione</button></label>
+<label>&nbsp;<button id="pvar" class="sec" title="Stessa classifica, scelta diversa tra i numeri quasi alla pari">Altra variante</button></label></div>
 <div id="pout"></div>
 <p class="mu">Nessun metodo può prevedere un'estrazione. I giochi restituiscono in media meno di quanto costano: gioca solo quello che puoi permetterti di perdere.</p></div>
 <div class="card" style="margin-top:12px"><h2>Cerca estrazione</h2>
