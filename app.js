@@ -101,16 +101,17 @@ function adattaPrevisione() {
   $('pgl').style.display = $('pgame').value === 'wflclassico' ? '' : 'none';
   const sorte = +$('ps').value;   // i numeri per schedina non possono essere meno della sorte
   $('pn').min = sorte; $('pn').value = Math.min(10, Math.max(sorte, Math.round(+$('pn').value) || sorte));
-  $('pout').textContent = '';
+  $('pout').textContent = ''; variante = 0;
   aggiornaPercentuale();
 }
 
-async function prevedi() {
-  const btn = $('pgo'), out = $('pout'), o = opzioni(), n = quante(); $('pq').value = n; btn.disabled = true; out.textContent = 'Elaborazione…';
+let variante = 0;   // 0 = classifica pura; "Altra variante" la aumenta
+async function prevedi(v = 0) {
+  const btn = $('pgo'), out = $('pout'), o = opzioni(), n = quante(); $('pq').value = n; variante = v; btn.disabled = $('pvar').disabled = true; out.textContent = 'Elaborazione…';
   try {
     const draws = await load(o.gioco);
     await new Promise(ok => setTimeout(ok, 30));   // lascia disegnare "Elaborazione…"
-    const r = Previsione.elabora(draws, o, n), v = r.verifica, reg = r.regola, una = n === 1;
+    const r = Previsione.elabora(draws, o, n, variante), v = r.verifica, reg = r.regola, una = n === 1;
     const schede = r.schedine.map((s, i) => `<div class="w"><span>Schedina ${i + 1}</span><span>${balls(s.numeri)}${s.numerone ? ' + ' + balls([s.numerone], 'x') : ''}</span></div>`).join('');
     const scarto = (v.osservata - v.teorica) / v.errore;
     const rari = Math.min(v.attese, v.prove - v.attese) < 10;
@@ -123,7 +124,8 @@ async function prevedi() {
     const andamento = r.andamento.map(a => `<tr${a.n === n ? ' class="scelta"' : ''}><td>${a.n}</td>${a.premi.map(x => `<td>${prob(x.calcolate)}</td>`).join('')}<td>${num(a.costo)} €</td></tr>`).join('');
     const titoli = r.premi.map(x => `<th>${TIPI[x.tipo]}</th>`).join('');
     const perPremio = r.premi.map(x => `<tr><td><b>${TIPI[x.tipo]}</b><br><span class="mu">${x.nome}</span></td><td>${conUnoSu(x.una)}</td>${una ? '' : `<td>${x.esatta ? '' : '≈ '}${conUnoSu(x.calcolate)}</td><td>${conUnoSu(x.casuali)}</td>`}</tr>`).join('');
-    out.innerHTML = `<div class="mu">Basata su ${num(r.N)} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}).${dove}${o.gioco === 'wflclassico' ? ' In blu il Numerone.' : ''}</div><div class="schede">${schede}</div>
+    const tipo = variante ? `<b>Variante ${variante}</b>: scelta casuale tra numeri quasi alla pari nella classifica.` : '<b>Classifica pura</b> dello storico.';
+    out.innerHTML = `<div class="mu">${tipo}<br>Basata su ${num(r.N)} estrazioni (dal ${fmt(draws.at(-1).d)} al ${fmt(draws[0].d)}).${dove}${o.gioco === 'wflclassico' ? ' In blu il Numerone.' : ''}</div><div class="schede">${schede}</div>
       <h2 style="margin-top:12px">Probabilità teoriche${una ? '' : ` (almeno una delle ${n} schedine)`}</h2>
       <div class="scorri"><table><tr><th>Premio</th><th>1 schedina casuale</th>${una ? '' : `<th>${n} calcolate</th><th>${n} casuali</th>`}</tr>${perPremio}</table></div>
       <p class="mu">Costo: ${num(n * reg.costo)} € a estrazione.${una ? ' La schedina calcolata ha la stessa probabilità di una casuale qualsiasi.' : ''}</p>
@@ -131,19 +133,20 @@ async function prevedi() {
       <p class="mu">${r.numeroni ? `Numerone indovinato: ${pct(v.numerone)} (atteso 5,00%). ` : ''}«Vincere» significa fare un punteggio premiato, anche con un premio piccolo: non vuol dire guadagnare più di quanto si spende.</p>
       <h2>Come cambia con il numero di schedine</h2>
       <div class="scorri"><table><tr><th>Schedine</th>${titoli}<th>Costo</th></tr>${andamento}</table></div>
-      <p class="mu">Valori per le schedine calcolate. Quando vincono il premio minimo più spesso di quelle casuali, è perché hanno pochi numeri in comune, non perché i loro numeri escano di più.</p>
+      <p class="mu">Valori per le schedine calcolate. Le varianti non cambiano le probabilità, solo i numeri scelti. Quando vincono il premio minimo più spesso di quelle casuali, è perché hanno pochi numeri in comune, non perché i loro numeri escano di più.</p>
       <details><summary>Come è calcolata</summary>
       <p class="mu">Ogni numero parte dalla probabilità equa del ${pct(reg.estratti / reg.max)} (stima bayesiana) e se ne allontana in base ai dati: qui gli scarti osservati contano per il ${pct(r.numeri.peso, 0)}. Chi quadro dei numeri: ${num(r.numeri.chi, { maximumFractionDigits: 1 })} (oltre ${num(r.numeri.critico, { maximumFractionDigits: 1 })} lo scarto è insolito per un'estrazione equa)${r.numeroni ? `; del Numerone: ${num(r.numeroni.chi, { maximumFractionDigits: 1 })} (soglia ${num(r.numeroni.critico, { maximumFractionDigits: 1 })})` : ''}. Il segno ≈ indica una percentuale approssimata.</p>
       <table><tr><th>Numero</th><th>Probabilità stimata</th></tr>${righe}</table></details>`;
   } catch (e) { console.error(e); out.textContent = 'Storico non disponibile offline: riprova con la connessione attiva.'; }
-  btn.disabled = false;
+  btn.disabled = $('pvar').disabled = false;
 }
 $('pgame').innerHTML = Object.entries(GAMES).map(([k, v]) => `<option value="${k}"${k === 'wflclassico' ? ' selected' : ''}>${v.name}</option>`).join('');
 $('pw').innerHTML = WHEELS.map((w, i) => `<option value="${i}">${w}</option>`).join('');
 for (const id of ['pgame', 'pw', 'ps', 'pn', 'pg']) $(id).onchange = adattaPrevisione;
 $('pq').oninput = () => { $('pout').textContent = ''; aggiornaPercentuale(); };
 $('pq').onchange = () => { $('pq').value = quante(); };
-$('pgo').onclick = prevedi;
+$('pgo').onclick = () => prevedi(0);
+$('pvar').onclick = () => prevedi(variante + 1);
 adattaPrevisione();
 
 // --- Ricerca di una singola estrazione (gioco + data [+ ora], oppure numero di estrazione) ---

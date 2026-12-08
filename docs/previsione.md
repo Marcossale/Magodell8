@@ -23,6 +23,9 @@ Fonti: pagine Sisal "probabilità di vincita" e "come si gioca"; per il Lotto le
 2. **Stima bayesiana**: partenza dalla probabilità equa (estratti / urna); il peso dei dati dipende da
    quanto gli scarti superano quelli attesi per caso. L'ordine coincide con quello delle uscite.
 3. **Chi quadro** con fattore (m-1)/m per estrazioni senza reinserimento.
+3b. **Varianti**: "Altra variante" riordina i numeri aggiungendo a ciascuna frequenza un rumore gaussiano
+   con deviazione √(p(1-p)/N) (l'incertezza statistica), con seme legato al numero della variante.
+   I numeri quasi alla pari si scambiano; le probabilità di vincita non cambiano.
 4. **Struttura delle schedine**: blocchi senza numeri in comune seguendo la classifica; poi, tra 400
    candidati, quello con meno sovrapposizioni. Win for Life Classico: seconda schedina con 5 numeri in
    comune (2 €) o 3 (1 €), poi il più possibile vicino a 5.
